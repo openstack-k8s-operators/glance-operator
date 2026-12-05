@@ -11,7 +11,7 @@ require (
 	github.com/onsi/gomega v1.43.1
 	github.com/openstack-k8s-operators/cinder-operator/api v0.6.1-0.20261107075102-5f083a43659c
 	github.com/openstack-k8s-operators/glance-operator/api v0.0.0-00010101000000-000000000000
-	github.com/openstack-k8s-operators/horizon-operator/api v0.6.1-0.20261107075438-4dd1d4959de5
+	github.com/openstack-k8s-operators/horizon-operator/api v0.6.1-0.20261201055755-443d243a6d6a
 	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261020055343-66a79fe1e289
 	github.com/openstack-k8s-operators/keystone-operator/api v0.6.1-0.20261102201431-697ee743dc30
 	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261001134834-c55d623872db
