@@ -9,17 +9,17 @@ require (
 	github.com/k8snetworkplumbingwg/network-attachment-definition-client v1.7.7
 	github.com/onsi/ginkgo/v2 v2.34.0
 	github.com/onsi/gomega v1.44.0
-	github.com/openstack-k8s-operators/cinder-operator/api v0.6.1-0.20261126201224-bb0ad542fc7c
+	github.com/openstack-k8s-operators/cinder-operator/api v0.6.1-0.20261128165452-1d9e4f072f37
 	github.com/openstack-k8s-operators/glance-operator/api v0.0.0-00010101000000-000000000000
-	github.com/openstack-k8s-operators/horizon-operator/api v0.6.1-0.20261127085359-a0c57d890234
-	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261127104837-231af4a2a64a
-	github.com/openstack-k8s-operators/keystone-operator/api v0.6.1-0.20261127085402-0d9c6f045e88
-	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261127133425-40f6cd116a00
-	github.com/openstack-k8s-operators/lib-common/modules/openstack v0.6.1-0.20261127133425-40f6cd116a00
-	github.com/openstack-k8s-operators/lib-common/modules/storage v0.6.1-0.20261127133425-40f6cd116a00
-	github.com/openstack-k8s-operators/lib-common/modules/test v0.6.1-0.20261127133425-40f6cd116a00
-	github.com/openstack-k8s-operators/lib-common/modules/users v0.0.0-20261127133425-40f6cd116a00
-	github.com/openstack-k8s-operators/mariadb-operator/api v0.6.1-0.20261127084933-f0f7a1b8ef95
+	github.com/openstack-k8s-operators/horizon-operator/api v0.6.1-0.20261130100359-c1e3472f84e0
+	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261203151454-17902496ab99
+	github.com/openstack-k8s-operators/keystone-operator/api v0.6.1-0.20261128071349-6a444f3c3061
+	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261203114703-7b12a9a8e5bf
+	github.com/openstack-k8s-operators/lib-common/modules/openstack v0.6.1-0.20261203114703-7b12a9a8e5bf
+	github.com/openstack-k8s-operators/lib-common/modules/storage v0.6.1-0.20261203114703-7b12a9a8e5bf
+	github.com/openstack-k8s-operators/lib-common/modules/test v0.6.1-0.20261203114703-7b12a9a8e5bf
+	github.com/openstack-k8s-operators/lib-common/modules/users v0.0.0-20261203114703-7b12a9a8e5bf
+	github.com/openstack-k8s-operators/mariadb-operator/api v0.6.1-0.20261130184630-dddb2479f49c
 	golang.org/x/exp v0.0.0-20260611194520-c48552f49976
 	gopkg.in/ini.v1 v1.68.0
 	gopkg.in/yaml.v3 v3.0.1
