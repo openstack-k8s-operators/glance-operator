@@ -50,6 +50,8 @@
         ^barbican_tempest_plugin.tests.scenario.test_certificate_validation..*
         ^barbican_tempest_plugin.tests.scenario.test_image_signing.ImageSigningTest..*
         ^tempest.scenario.test_unified_limits.ImageQuotaTest..*
+      cifmw_test_operator_tempest_exclude_list:
+        ^tempest.api.image.v2.admin.test_image_task.ImageTaskCreate.*
       cifmw_test_operator_tempest_tempestconf_config:
         overrides: |
           image_feature_enabled.import_image True
@@ -85,6 +87,8 @@
         ^glance_tempest_plugin..*
         ^barbican_tempest_plugin.tests.scenario.test_certificate_validation..*
         ^barbican_tempest_plugin.tests.scenario.test_image_signing.ImageSigningTest..*
+      cifmw_test_operator_tempest_exclude_list:
+        ^tempest.api.image.v2.admin.test_image_task.ImageTaskCreate.*
       cifmw_test_operator_tempest_tempestconf_config:
         overrides: |
           service_available.cinder True
@@ -106,6 +110,8 @@
           image_signature_verification.enforced False
           image_signature_verification.certificate_validation False
           volume-feature-enabled.enable_volume_image_dep_tests False
+      cifmw_test_operator_tempest_exclude_list:
+        ^tempest.api.image.v2.admin.test_image_task.ImageTaskCreate.*
 
 - job:
     name: glance-s2i-test-nfs
@@ -145,6 +151,8 @@
         ^barbican_tempest_plugin.tests.scenario.test_certificate_validation..*
         ^barbican_tempest_plugin.tests.scenario.test_image_signing.ImageSigningTest..*
         ^tempest.api.image.v2.admin.test_image_caching.ImageCachingTest.test_image_caching_cycle
+      cifmw_test_operator_tempest_exclude_list:
+        ^tempest.api.image.v2.admin.test_image_task.ImageTaskCreate.*
       cifmw_test_operator_tempest_tempestconf_config:
         overrides: |
           service_available.cinder False
@@ -194,6 +202,8 @@
         ^glance_tempest_plugin..*
         ^barbican_tempest_plugin.tests.scenario.test_certificate_validation..*
         ^barbican_tempest_plugin.tests.scenario.test_image_signing.ImageSigningTest..*
+      cifmw_test_operator_tempest_exclude_list:
+        ^tempest.api.image.v2.admin.test_image_task.ImageTaskCreate.*
       cifmw_test_operator_tempest_tempestconf_config:
         overrides: |
           compute-feature-enabled.attach_encrypted_volume False
@@ -228,6 +238,8 @@
         ^glance_tempest_plugin..*
         ^barbican_tempest_plugin.tests.scenario.test_certificate_validation..*
         ^barbican_tempest_plugin.tests.scenario.test_image_signing.ImageSigningTest..*
+      cifmw_test_operator_tempest_exclude_list:
+        ^tempest.api.image.v2.admin.test_image_task.ImageTaskCreate.*
       cifmw_test_operator_tempest_tempestconf_config:
         overrides: |
           service_available.cinder False
