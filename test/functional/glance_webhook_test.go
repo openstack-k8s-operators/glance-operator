@@ -23,6 +23,7 @@ import (
 	. "github.com/onsi/ginkgo/v2" //revive:disable:dot-imports
 	. "github.com/onsi/gomega"    //revive:disable:dot-imports
 
+	glancev1 "github.com/openstack-k8s-operators/glance-operator/api/v1beta1"
 	k8s_errors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/types"
@@ -349,5 +350,22 @@ var _ = Describe("Glance webhook", func() {
 				_ = k8sClient.Delete(ctx, object)
 			})
 		}
+	})
+
+	It("defaults DBPurge to the exported constants", func() {
+		// Call Default() in-process: the CRD schema carries the same defaults,
+		// so only this bypasses the apiserver to prove the webhook sets them
+		spec := &glancev1.GlanceSpecCore{}
+		spec.Default()
+		Expect(spec.DBPurge.Age).To(Equal(glancev1.DBPurgeDefaultAge))
+		Expect(spec.DBPurge.Schedule).To(Equal(glancev1.DBPurgeDefaultSchedule))
+
+		// Explicit values must be preserved
+		spec = &glancev1.GlanceSpecCore{}
+		spec.DBPurge.Age = 14
+		spec.DBPurge.Schedule = "*/5 * * * *"
+		spec.Default()
+		Expect(spec.DBPurge.Age).To(Equal(14))
+		Expect(spec.DBPurge.Schedule).To(Equal("*/5 * * * *"))
 	})
 })
