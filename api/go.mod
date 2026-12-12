@@ -4,9 +4,9 @@ go 1.26.10
 
 require (
 	github.com/google/go-cmp v0.7.0
-	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261203151454-17902496ab99
-	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261203114703-7b12a9a8e5bf
-	github.com/openstack-k8s-operators/lib-common/modules/storage v0.6.1-0.20261203114703-7b12a9a8e5bf
+	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261211134856-d33697753c5c
+	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261210075741-fca0758a014d
+	github.com/openstack-k8s-operators/lib-common/modules/storage v0.6.1-0.20261210075741-fca0758a014d
 	k8s.io/api v0.33.13
 	k8s.io/apimachinery v0.33.13
 	sigs.k8s.io/controller-runtime v0.21.0
@@ -34,7 +34,6 @@ require (
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
 	github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/onsi/ginkgo/v2 v2.35.0 // indirect
 	github.com/openshift/api v3.9.0+incompatible // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/prometheus/client_golang v1.22.0 // indirect
