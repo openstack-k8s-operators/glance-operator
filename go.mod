@@ -9,16 +9,16 @@ require (
 	github.com/k8snetworkplumbingwg/network-attachment-definition-client v1.7.7
 	github.com/onsi/ginkgo/v2 v2.34.0
 	github.com/onsi/gomega v1.44.0
-	github.com/openstack-k8s-operators/cinder-operator/api v0.6.1-0.20261205135829-44d23f389fc9
+	github.com/openstack-k8s-operators/cinder-operator/api v0.6.1-0.20261208120727-d62019b5e8d4
 	github.com/openstack-k8s-operators/glance-operator/api v0.0.0-00010101000000-000000000000
-	github.com/openstack-k8s-operators/horizon-operator/api v0.6.1-0.20261205135549-1436b8cc60a9
-	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261207161106-623ce316a434
-	github.com/openstack-k8s-operators/keystone-operator/api v0.6.1-0.20261205190505-0cccd17c47cd
+	github.com/openstack-k8s-operators/horizon-operator/api v0.6.1-0.20261208120727-d79c5c04a770
+	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261211162552-7d44559e4e58
+	github.com/openstack-k8s-operators/keystone-operator/api v0.6.1-0.20261208120729-5b9876f9f080
 	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261207152910-009c9c508f8b
 	github.com/openstack-k8s-operators/lib-common/modules/openstack v0.6.1-0.20261207152910-009c9c508f8b
 	github.com/openstack-k8s-operators/lib-common/modules/storage v0.6.1-0.20261207152910-009c9c508f8b
 	github.com/openstack-k8s-operators/lib-common/modules/test v0.6.1-0.20261207152910-009c9c508f8b
-	github.com/openstack-k8s-operators/mariadb-operator/api v0.6.1-0.20261205190749-8dda33d38d8b
+	github.com/openstack-k8s-operators/mariadb-operator/api v0.6.1-0.20261208070349-b1379cb22e10
 	golang.org/x/exp v0.0.0-20260611194520-c48552f49976
 	gopkg.in/ini.v1 v1.68.0
 	gopkg.in/yaml.v3 v3.0.1
