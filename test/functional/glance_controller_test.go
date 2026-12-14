@@ -322,10 +322,19 @@ var _ = Describe("Glance controller", func() {
 			AssertPVCDoesNotExist(glanceTest.GlanceCache)
 		})
 		It("configures DB Purge job", func() {
+			// No dbPurge block in the CR: the CRD schema default and the
+			// webhook's Default() both supply these, so this asserts the
+			// exported constants agree with them and reach the CronJob
 			Eventually(func(g Gomega) {
 				glance := GetGlance(glanceTest.Instance)
+				g.Expect(glance.Spec.DBPurge.Schedule).To(Equal(glancev1.DBPurgeDefaultSchedule))
+				g.Expect(glance.Spec.DBPurge.Age).To(Equal(glancev1.DBPurgeDefaultAge))
 				cron := GetCronJob(glanceTest.DBPurgeCronJob)
-				g.Expect(cron.Spec.Schedule).To(Equal(glance.Spec.DBPurge.Schedule))
+				g.Expect(cron.Spec.Schedule).To(Equal(glancev1.DBPurgeDefaultSchedule))
+				containers := cron.Spec.JobTemplate.Spec.Template.Spec.Containers
+				g.Expect(containers).To(HaveLen(1))
+				g.Expect(containers[0].Args).To(ContainElement(ContainSubstring(
+					fmt.Sprintf("db purge %d", glancev1.DBPurgeDefaultAge))))
 			}, timeout, interval).Should(Succeed())
 		})
 		It("labels the DB Purge cronjob with the db-purge component", func() {
@@ -336,6 +345,8 @@ var _ = Describe("Glance controller", func() {
 				g.Expect(cron.Spec.JobTemplate.Spec.Template.Labels[common.ComponentSelector]).To(Equal(glance.ComponentDBPurge))
 			}, timeout, interval).Should(Succeed())
 		})
+		// Assert against the literal instead of re-reading the CR, so the
+		// spec can't pass by just mirroring whatever the CR holds
 		It("update DB Purge job", func() {
 			Eventually(func(g Gomega) {
 				glance := GetGlance(glanceTest.Instance)
@@ -344,9 +355,22 @@ var _ = Describe("Glance controller", func() {
 			}, timeout, interval).Should(Succeed())
 
 			Eventually(func(g Gomega) {
-				glance := GetGlance(glanceTest.Instance)
 				cron := GetCronJob(glanceTest.DBPurgeCronJob)
-				g.Expect(cron.Spec.Schedule).To(Equal(glance.Spec.DBPurge.Schedule))
+				g.Expect(cron.Spec.Schedule).To(Equal("*/30 * * * *"))
+			}, timeout, interval).Should(Succeed())
+		})
+		It("update DB Purge job age", func() {
+			Eventually(func(g Gomega) {
+				glance := GetGlance(glanceTest.Instance)
+				glance.Spec.DBPurge.Age = 14
+				g.Expect(k8sClient.Update(ctx, glance)).To(Succeed())
+			}, timeout, interval).Should(Succeed())
+
+			Eventually(func(g Gomega) {
+				cron := GetCronJob(glanceTest.DBPurgeCronJob)
+				containers := cron.Spec.JobTemplate.Spec.Template.Spec.Containers
+				g.Expect(containers).To(HaveLen(1))
+				g.Expect(containers[0].Args).To(ContainElement(ContainSubstring("db purge 14")))
 			}, timeout, interval).Should(Succeed())
 		})
 	})
