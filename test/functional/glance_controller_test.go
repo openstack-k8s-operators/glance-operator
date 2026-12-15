@@ -734,7 +734,7 @@ var _ = Describe("Glance controller", func() {
 			spec := GetGlanceDefaultSpec()
 
 			// Patch the spec to build the following scenario:
-			// default.type: single
+			// default.type: single (the default layout)
 			// backend != File (s3 in this case)
 			// location-api disabled (false)
 			spec["customServiceConfig"] = GlanceS3Backend
@@ -763,16 +763,27 @@ var _ = Describe("Glance controller", func() {
 			keystoneAPI := keystone.CreateKeystoneAPI(glanceTest.Instance.Namespace)
 			DeferCleanup(keystone.DeleteKeystoneAPI, keystoneAPI)
 			keystone.SimulateKeystoneServiceReady(glanceTest.KeystoneService)
+			keystone.SimulateKeystoneEndpointReady(glanceTest.GlanceSingle)
 		})
-		It("returns an invalid backend error message", func() {
-			th.ExpectConditionWithDetails(
-				glanceName,
-				ConditionGetterFunc(GlanceConditionGetter),
-				glancev1.GlanceAPIReadyCondition,
-				corev1.ConditionFalse,
-				condition.ErrorReason,
-				glancev1.InvalidBackendErrorMessageSingle,
-			)
+		It("deploys a single API instance anyway", func() {
+			// location-api: false is not a blocker: the single layout is still
+			// deployed and the operator only logs a warning
+			Eventually(func(_ Gomega) {
+				GlanceAPIExists(glanceTest.GlanceSingle)
+			}, timeout, interval).Should(Succeed())
+
+			GlanceAPINotExists(glanceTest.GlanceInternal)
+
+			th.SimulateStatefulSetReplicaReady(glanceTest.GlanceSingle)
+
+			Eventually(func(_ Gomega) {
+				th.ExpectCondition(
+					glanceName,
+					ConditionGetterFunc(GlanceConditionGetter),
+					glancev1.GlanceAPIReadyCondition,
+					corev1.ConditionTrue,
+				)
+			}, timeout, interval).Should(Succeed())
 		})
 	})
 	When("Glance CR instance is built with location-api: true", func() {
@@ -1269,11 +1280,11 @@ var _ = Describe("Glance controller", func() {
 			keystone.SimulateKeystoneServiceReady(glanceTest.KeystoneService)
 		})
 		It("Check the resulting probes generated in the statefulSet", func() {
-			th.SimulateStatefulSetReplicaReady(glanceTest.GlanceExternalStatefulSet)
-			keystone.SimulateKeystoneEndpointReady(glanceTest.GlanceExternal)
+			th.SimulateStatefulSetReplicaReady(glanceTest.GlanceSingle)
+			keystone.SimulateKeystoneEndpointReady(glanceTest.GlanceSingle)
 			// Check GlanceAPI
 			Eventually(func(g Gomega) {
-				ssExternal := th.GetStatefulSet(glanceTest.GlanceExternalStatefulSet).Spec.Template.Spec.Containers[1]
+				ssExternal := th.GetStatefulSet(glanceTest.GlanceSingle).Spec.Template.Spec.Containers[1]
 				g.Expect(ssExternal.LivenessProbe).ToNot(BeNil())
 				g.Expect(ssExternal.StartupProbe).To(BeNil())
 				g.Expect(ssExternal.LivenessProbe.HTTPGet.Path).To(Equal(stsOverride["path"]))

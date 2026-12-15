@@ -45,6 +45,6 @@ const (
 	InvalidBackendErrorMessageGeneric = "Invalid backend configuration detected"
 	// InvalidBackendErrorMessageSplit
 	InvalidBackendErrorMessageSplit = "The GlanceAPI layout type: split cannot be used in combination with File and NFS backend"
-	// InvalidBackendErrorMessageSingle
-	InvalidBackendErrorMessageSingle = "glanceAPI layout type: single can only be used in combination with File and NFS backend"
+	// GlanceWarnSingleNoLocationAPIMsg
+	GlanceWarnSingleNoLocationAPIMsg = "The GlanceAPI single layout is used with a shared backend while the location API is disabled: image locations are exposed to end users (OSSN-0090)"
 )

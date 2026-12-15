@@ -34,6 +34,8 @@ const (
 	APIExternal = "external"
 	// APISingle -
 	APISingle = "single"
+	// APISplit -
+	APISplit = "split"
 	// APIEdge -
 	APIEdge = "edge"
 	// GlanceWSGILabel -

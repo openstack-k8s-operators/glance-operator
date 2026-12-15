@@ -203,7 +203,7 @@ func (r *GlanceSpecCore) isInvalidBackend(glanceAPI GlanceAPITemplate, topLevel 
 	// For the current glanceAPI instance, detect an invalid configuration
 	// made by "type: split && backend: file": raise an issue if this config
 	// is found.
-	if glanceAPI.Type == "split" && IsFileBackend(glanceAPI.CustomServiceConfig, topLevel) {
+	if glanceAPI.Type == APISplit && IsFileBackend(glanceAPI.CustomServiceConfig, topLevel) {
 		return true, InvalidBackendErrorMessageSplit
 	}
 	return false, ""
@@ -334,6 +334,11 @@ func (r *GlanceSpecCore) ValidateCreate(basePath *field.Path, namespace string) 
 	for key, glanceAPI := range r.GlanceAPIs {
 		path := basePath.Child("glanceAPIs").Key(key)
 
+		// From 19 onwards single is the default layout: warn if split is used
+		if glanceAPI.Type == APISplit {
+			allWarns = append(allWarns, GlanceWarnSplitDeprecateMsg)
+		}
+
 		// fail if a wrong topology is referenced
 		allErrs = append(allErrs, glanceAPI.ValidateTopology(path, namespace)...)
 
@@ -438,7 +443,7 @@ func (r *GlanceSpecCore) ValidateUpdate(old GlanceSpecCore, basePath *field.Path
 	for key, glanceAPI := range r.GlanceAPIs {
 		path := basePath.Child("glanceAPIs").Key(key)
 		// From 19 onwards we always raise a warning if "split" is used
-		if glanceAPI.Type == "split" {
+		if glanceAPI.Type == APISplit {
 			allWarns = append(allWarns, GlanceWarnSplitDeprecateMsg)
 		}
 		// fail if a wrong topology is referenced

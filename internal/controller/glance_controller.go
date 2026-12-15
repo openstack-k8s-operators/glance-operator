@@ -957,19 +957,12 @@ func (r *GlanceReconciler) apiDeployment(
 	var external = glancev1.APIExternal
 	var wsgi bool
 
-	// location-api disabled
-	// type: single
-	// backend != File
-	// we must split the API in this case, hence we should raise an error and
-	// do not allow the reconciliation to continue
+	// Single is the default layout: when the location API is disabled a shared
+	// backend exposes image locations to end users (OSSN-0090). Warn only, the
+	// human operator is still allowed to deploy this configuration.
 	topLevelFileBackend := glancev1.IsFileBackend(instance.Spec.CustomServiceConfig, true)
 	if !locationAPI && current.Type == glancev1.APISingle && !glancev1.IsFileBackend(current.CustomServiceConfig, topLevelFileBackend) {
-		instance.Status.Conditions.Set(condition.FalseCondition(
-			glancev1.GlanceAPIReadyCondition,
-			condition.ErrorReason,
-			condition.SeverityWarning,
-			glancev1.InvalidBackendErrorMessageSingle))
-		return ErrInvalidBackend
+		Log.Info(glancev1.GlanceWarnSingleNoLocationAPIMsg, "GlanceAPI", instanceName)
 	}
 
 	// We deploy:
@@ -1066,9 +1059,9 @@ func (r *GlanceReconciler) apiDeployment(
 		return nil
 	}
 
-	// split is the default use case unless type: "single" is passed to the top
-	// level CR: in this case we deploy an additional glanceAPI instance (Internal)
-	if current.Type == "split" || len(current.Type) == 0 {
+	// single is the default layout: an additional glanceAPI instance (Internal)
+	// is deployed only when type: "split" is explicitly requested
+	if current.Type == glancev1.APISplit {
 		// we force "internal" here by passing glancev1.APIInternal for the apiType arg
 		glanceAPI, op, err := r.apiDeploymentCreateOrUpdate(
 			ctx,

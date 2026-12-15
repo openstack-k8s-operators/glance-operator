@@ -39,4 +39,4 @@ spec:
         default:
           preserveJobs: false
           replicas: 1
-          type: split
+          type: single
