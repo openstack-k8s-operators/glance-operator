@@ -21,9 +21,12 @@ import (
 
 	. "github.com/onsi/ginkgo/v2" //revive:disable:dot-imports
 	. "github.com/onsi/gomega"    //revive:disable:dot-imports
+	"github.com/onsi/gomega/types"
 	glancev1 "github.com/openstack-k8s-operators/glance-operator/api/v1beta1"
 	k8s_errors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/util/validation/field"
+	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 )
 
@@ -157,6 +160,29 @@ var _ = Describe("Glance validation", func() {
 			_ = k8sClient.Delete(ctx, unstructuredObj)
 		})
 	})
+
+	DescribeTable("webhooks deprecate the split layout at creation time",
+		func(apiType string, expected types.GomegaMatcher) {
+			spec := &glancev1.GlanceSpecCore{
+				KeystoneEndpoint: "default",
+				GlanceAPIs: map[string]glancev1.GlanceAPITemplate{
+					"default": {
+						Type:                apiType,
+						Replicas:            ptr.To(int32(1)),
+						CustomServiceConfig: GlanceDummyBackend,
+					},
+				},
+			}
+			warns, errs := spec.ValidateCreate(
+				field.NewPath("spec"), glanceTest.Instance.Namespace)
+			Expect(errs).To(BeEmpty())
+			Expect(warns).To(expected)
+		},
+		Entry("warns with split", glancev1.APISplit,
+			ContainElement(glancev1.GlanceWarnSplitDeprecateMsg)),
+		Entry("does not warn with single", glancev1.APISingle,
+			Not(ContainElement(glancev1.GlanceWarnSplitDeprecateMsg))),
+	)
 
 	It("webhooks reject the request - invalid instance", func() {
 		spec := GetGlanceDefaultSpec()

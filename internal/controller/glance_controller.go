@@ -22,6 +22,7 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/gophercloud/gophercloud/v2"
 	"github.com/gophercloud/gophercloud/v2/openstack/identity/v3/roles"
@@ -821,19 +822,13 @@ func (r *GlanceReconciler) reconcileNormal(ctx context.Context, instance *glance
 		}
 	}
 
-	locationAPI, err := instance.GetLocationAPI()
-	if err != nil {
-		// Failed to get LocationAPI annotation
-		instance.Status.Conditions.Set(condition.FalseCondition(
-			glancev1.GlanceAPIReadyCondition,
-			condition.ErrorReason,
-			condition.SeverityWarning,
-			glancev1.GlanceAPIReadyErrorMessage,
-			err.Error()))
+	if err := ensureLocationAPI(instance); err != nil {
+		return ctrl.Result{}, err
 	}
+
 	allServicesReady := true
 	for _, name := range slices.Sorted(maps.Keys(instance.Spec.GlanceAPIs)) {
-		err = r.apiDeployment(ctx, instance, name, instance.Spec.GlanceAPIs[name], helper, serviceLabels, locationAPI, currentNotificationSecret, expectedInputHash, &allServicesReady)
+		err = r.apiDeployment(ctx, instance, name, instance.Spec.GlanceAPIs[name], helper, serviceLabels, currentNotificationSecret, expectedInputHash, &allServicesReady)
 		if err != nil {
 			return ctrl.Result{}, err
 		}
@@ -931,6 +926,53 @@ func (r *GlanceReconciler) reconcileNormal(ctx context.Context, instance *glance
 	return ctrl.Result{}, nil
 }
 
+// ensureLocationAPI flags in the main CR status the GlanceAPI instances
+// deployed as single with a shared backend while the location API is disabled:
+// image locations are exposed to end users (OSSN-0090). This is not a blocker,
+// the condition is True only to make the exposure discoverable.
+func ensureLocationAPI(instance *glancev1.Glance) error {
+	// GlanceAPIs whose image locations are readable by end users: single
+	// layout, shared backend, and no location API serving Nova and Cinder
+	var exposedAPIs []string
+
+	// Fail if the location-api annotation does not have the format expected
+	// by the glance-operator
+	locationAPI, err := instance.GetLocationAPI()
+	if err != nil {
+		instance.Status.Conditions.Set(condition.FalseCondition(
+			glancev1.GlanceAPIReadyCondition,
+			condition.ErrorReason,
+			condition.SeverityWarning,
+			glancev1.GlanceAPIReadyErrorMessage,
+			err.Error()))
+		return err
+	}
+
+	// Without the location API, a single layout serving a shared (non File)
+	// backend exposes image locations to end users: collect those instances,
+	// the human operator is still allowed to deploy them
+	if !locationAPI {
+		topLevelFileBackend := glancev1.IsFileBackend(instance.Spec.CustomServiceConfig, true)
+		for _, name := range slices.Sorted(maps.Keys(instance.Spec.GlanceAPIs)) {
+			current := instance.Spec.GlanceAPIs[name]
+			if current.Type == glancev1.APISingle &&
+				!glancev1.IsFileBackend(current.CustomServiceConfig, topLevelFileBackend) {
+				exposedAPIs = append(exposedAPIs, name)
+			}
+		}
+	}
+
+	if len(exposedAPIs) == 0 {
+		instance.Status.Conditions.Remove(glancev1.GlanceLocationAPIExposureCondition)
+		return nil
+	}
+	instance.Status.Conditions.MarkTrue(
+		glancev1.GlanceLocationAPIExposureCondition,
+		glancev1.GlanceWarnSingleNoLocationAPIMsg,
+		strings.Join(exposedAPIs, ", "))
+	return nil
+}
+
 // apiDeployment represents the logic of deploying GlanceAPI instances specified
 // in the main CR according to a given strategy (split vs single). It handles
 // the deployment logic itself, as well as the output settings mirrored in the
@@ -942,7 +984,6 @@ func (r *GlanceReconciler) apiDeployment(
 	current glancev1.GlanceAPITemplate,
 	helper *helper.Helper,
 	serviceLabels map[string]string,
-	locationAPI bool,
 	notificationBusSecret string,
 	expectedInputHash string,
 	allServicesReady *bool,
@@ -956,14 +997,6 @@ func (r *GlanceReconciler) apiDeployment(
 	var internal = glancev1.APIInternal
 	var external = glancev1.APIExternal
 	var wsgi bool
-
-	// Single is the default layout: when the location API is disabled a shared
-	// backend exposes image locations to end users (OSSN-0090). Warn only, the
-	// human operator is still allowed to deploy this configuration.
-	topLevelFileBackend := glancev1.IsFileBackend(instance.Spec.CustomServiceConfig, true)
-	if !locationAPI && current.Type == glancev1.APISingle && !glancev1.IsFileBackend(current.CustomServiceConfig, topLevelFileBackend) {
-		Log.Info(glancev1.GlanceWarnSingleNoLocationAPIMsg, "GlanceAPI", instanceName)
-	}
 
 	// We deploy:
 	// - an internal + external instances if layout is Split

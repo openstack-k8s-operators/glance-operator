@@ -137,7 +137,7 @@ func GetGlanceDefaultSpecWithQuota() map[string]any {
 	}
 }
 
-// By default we're splitting here
+// Single is the default layout, the helpers set it explicitly
 func GetAPIList() map[string]any {
 	apiList := map[string]any{
 		"default": GetDefaultGlanceAPISpec(GlanceAPITypeSingle),
