@@ -20,12 +20,9 @@ package v1beta1
 import (
 	"context"
 	"errors"
-	"fmt"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	glancev1beta1 "github.com/openstack-k8s-operators/glance-operator/api/v1beta1"
@@ -42,7 +39,7 @@ var (
 
 // SetupGlanceAPIWebhookWithManager registers the webhook for GlanceAPI in the manager.
 func SetupGlanceAPIWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).For(&glancev1beta1.GlanceAPI{}).
+	return ctrl.NewWebhookManagedBy(mgr, &glancev1beta1.GlanceAPI{}).
 		WithValidator(&GlanceAPICustomValidator{}).
 		WithDefaulter(&GlanceAPICustomDefaulter{}).
 		Complete()
@@ -57,15 +54,10 @@ func SetupGlanceAPIWebhookWithManager(mgr ctrl.Manager) error {
 // as it is used only for temporary operations and does not need to be deeply copied.
 type GlanceAPICustomDefaulter struct{}
 
-var _ webhook.CustomDefaulter = &GlanceAPICustomDefaulter{}
+var _ admission.Defaulter[*glancev1beta1.GlanceAPI] = &GlanceAPICustomDefaulter{}
 
 // Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind GlanceAPI.
-func (d *GlanceAPICustomDefaulter) Default(_ context.Context, obj runtime.Object) error {
-	glanceapi, ok := obj.(*glancev1beta1.GlanceAPI)
-
-	if !ok {
-		return fmt.Errorf("%w: got %T", errUnexpectedGlanceAPIObjectType, obj)
-	}
+func (d *GlanceAPICustomDefaulter) Default(_ context.Context, glanceapi *glancev1beta1.GlanceAPI) error {
 	glanceapilog.Info("Defaulting for GlanceAPI", "name", glanceapi.GetName())
 
 	glanceapi.Default()
@@ -86,36 +78,24 @@ type GlanceAPICustomValidator struct {
 	// TODO(user): Add more fields as needed for validation
 }
 
-var _ webhook.CustomValidator = &GlanceAPICustomValidator{}
+var _ admission.Validator[*glancev1beta1.GlanceAPI] = &GlanceAPICustomValidator{}
 
 // ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type GlanceAPI.
-func (v *GlanceAPICustomValidator) ValidateCreate(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	glanceapi, ok := obj.(*glancev1beta1.GlanceAPI)
-	if !ok {
-		return nil, fmt.Errorf("%w: got %T", errUnexpectedGlanceAPIObjectType, obj)
-	}
+func (v *GlanceAPICustomValidator) ValidateCreate(_ context.Context, glanceapi *glancev1beta1.GlanceAPI) (admission.Warnings, error) {
 	glanceapilog.Info("Validation for GlanceAPI upon creation", "name", glanceapi.GetName())
 
 	return glanceapi.ValidateCreate()
 }
 
 // ValidateUpdate implements webhook.CustomValidator so a webhook will be registered for the type GlanceAPI.
-func (v *GlanceAPICustomValidator) ValidateUpdate(_ context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
-	glanceapi, ok := newObj.(*glancev1beta1.GlanceAPI)
-	if !ok {
-		return nil, fmt.Errorf("%w: got %T", errUnexpectedGlanceAPIObjectType, newObj)
-	}
+func (v *GlanceAPICustomValidator) ValidateUpdate(_ context.Context, oldObj, glanceapi *glancev1beta1.GlanceAPI) (admission.Warnings, error) {
 	glanceapilog.Info("Validation for GlanceAPI upon update", "name", glanceapi.GetName())
 
 	return glanceapi.ValidateUpdate(oldObj)
 }
 
 // ValidateDelete implements webhook.CustomValidator so a webhook will be registered for the type GlanceAPI.
-func (v *GlanceAPICustomValidator) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	glanceapi, ok := obj.(*glancev1beta1.GlanceAPI)
-	if !ok {
-		return nil, fmt.Errorf("%w: got %T", errUnexpectedGlanceAPIObjectType, obj)
-	}
+func (v *GlanceAPICustomValidator) ValidateDelete(_ context.Context, glanceapi *glancev1beta1.GlanceAPI) (admission.Warnings, error) {
 	glanceapilog.Info("Validation for GlanceAPI upon deletion", "name", glanceapi.GetName())
 
 	return glanceapi.ValidateDelete()
