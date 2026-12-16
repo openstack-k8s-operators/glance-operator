@@ -162,6 +162,21 @@ var _ = Describe("Glanceapi controller", func() {
 			Expect(myCnf).To(
 				ContainSubstring("[client]\nssl=0"))
 		})
+		It("stops serving the image locations when the location API is enabled", func() {
+			// Nova and Cinder read the locations through the location API, so
+			// a single instance no longer exposes them to end users (OSSN-0090)
+			expectGlanceAPIConfig(glanceTest.GlanceSingleConfigMapData,
+				"show_image_direct_url=true", "show_multiple_locations=true")
+
+			Eventually(func(g Gomega) {
+				api := GetGlanceAPI(glanceTest.GlanceSingle)
+				api.Annotations[glancev1.GlanceLocationAPILabel] = "true"
+				g.Expect(k8sClient.Update(ctx, api)).To(Succeed())
+			}, timeout, interval).Should(Succeed())
+
+			expectGlanceAPIConfig(glanceTest.GlanceSingleConfigMapData,
+				"show_image_direct_url=false", "show_multiple_locations=false")
+		})
 		It("configures keystone_authtoken memcached without TLS", func() {
 			th.ExpectCondition(
 				glanceTest.GlanceSingle,

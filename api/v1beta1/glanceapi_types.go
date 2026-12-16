@@ -181,6 +181,12 @@ func (instance GlanceAPI) IsReady() bool {
 	return instance.Status.Conditions.IsTrue(condition.ReadyCondition)
 }
 
+// GetLocationAPI - resolve the location-api annotation propagated by the
+// top-level Glance CR
+func (instance GlanceAPI) GetLocationAPI() (bool, error) {
+	return getLocationAPI(instance.GetAnnotations())
+}
+
 // APIName - returns the name used to identify the API
 func (instance GlanceAPI) APIName() string {
 	// The information is stored as a label

@@ -26,12 +26,26 @@ import (
 	memcachedv1 "github.com/openstack-k8s-operators/infra-operator/apis/memcached/v1beta1"
 	condition "github.com/openstack-k8s-operators/lib-common/modules/common/condition"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // getLocationAPIExposure - return the exposure condition, nil when not set
 func getLocationAPIExposure() *condition.Condition {
 	conds := GlanceConditionGetter(glanceName)
 	return conds.Get(glancev1.GlanceLocationAPIExposureCondition)
+}
+
+// expectGlanceAPIConfig - assert the 00-config.conf rendered for a GlanceAPI
+// contains the given options
+func expectGlanceAPIConfig(cm types.NamespacedName, options ...string) {
+	Eventually(func(g Gomega) {
+		secret := th.GetSecret(cm)
+		g.Expect(secret.Data).To(HaveKey("00-config.conf"))
+		conf := string(secret.Data["00-config.conf"])
+		for _, option := range options {
+			g.Expect(conf).To(ContainSubstring(option))
+		}
+	}, timeout, interval).Should(Succeed())
 }
 
 // createGlanceForLocationAPI - create a Glance CR with the given backend,
@@ -71,13 +85,15 @@ func createGlanceForLocationAPI(backend string, apiType APIType, locationAPI str
 }
 
 // Use cases covered here, where "exposure" is the OSSN-0090 condition:
-// - annotation malformed: reconciliation stops, no GlanceAPI is deployed
-// - disabled + shared backend: single is deployed, exposure is flagged
-// - disabled + shared backend, then enabled: exposure is cleared
-// - disabled + File backend: no exposure
-// - disabled + split layout: no exposure
-// - enabled: single is deployed, no exposure
-// - annotation missing: same behavior as disabled
+//   - annotation malformed: reconciliation stops, no GlanceAPI is deployed
+//   - disabled + shared backend: single is deployed, exposure is flagged and the
+//     locations are served in the config
+//   - disabled + shared backend, then enabled: exposure is cleared
+//   - disabled + File backend: no exposure
+//   - disabled + split layout: no exposure
+//   - enabled: single is deployed, no exposure, locations are not served
+//   - enabled + split layout: the config is unchanged
+//   - annotation missing: same behavior as disabled
 var _ = Describe("Glance location API", func() {
 	var memcachedSpec memcachedv1.MemcachedSpec
 
@@ -111,20 +127,21 @@ var _ = Describe("Glance location API", func() {
 		It("deploys the single layout anyway", func() {
 			// Not a blocker: the API is deployed and the exposure is only
 			// reported through the status
-			Eventually(func(_ Gomega) {
-				GlanceAPIExists(glanceTest.GlanceSingle)
-			}, timeout, interval).Should(Succeed())
-
+			GlanceAPIExists(glanceTest.GlanceSingle)
 			GlanceAPINotExists(glanceTest.GlanceInternal)
 			th.SimulateStatefulSetReplicaReady(glanceTest.GlanceSingle)
 
-			Eventually(func(_ Gomega) {
-				th.ExpectCondition(
-					glanceName,
-					ConditionGetterFunc(GlanceConditionGetter),
-					glancev1.GlanceAPIReadyCondition,
-					corev1.ConditionTrue,
-				)
+			th.ExpectCondition(
+				glanceName,
+				ConditionGetterFunc(GlanceConditionGetter),
+				glancev1.GlanceAPIReadyCondition,
+				corev1.ConditionTrue,
+			)
+		})
+		It("propagates the annotation to the GlanceAPI", func() {
+			Eventually(func(g Gomega) {
+				api := GetGlanceAPI(glanceTest.GlanceSingle)
+				g.Expect(api.Annotations).To(HaveKeyWithValue(glancev1.GlanceLocationAPILabel, "false"))
 			}, timeout, interval).Should(Succeed())
 		})
 		It("flags the exposure in the Glance status", func() {
@@ -160,13 +177,11 @@ var _ = Describe("Glance location API", func() {
 			keystone.SimulateKeystoneEndpointReady(glanceTest.GlanceSingle)
 		})
 		It("does not flag any exposure", func() {
-			Eventually(func(_ Gomega) {
-				GlanceAPIExists(glanceTest.GlanceSingle)
-			}, timeout, interval).Should(Succeed())
+			GlanceAPIExists(glanceTest.GlanceSingle)
 
 			Consistently(func(g Gomega) {
 				g.Expect(getLocationAPIExposure()).To(BeNil())
-			}, timeout/2, interval).Should(Succeed())
+			}, timeout, interval).Should(Succeed())
 		})
 	})
 
@@ -176,14 +191,12 @@ var _ = Describe("Glance location API", func() {
 			keystone.SimulateKeystoneEndpointReady(glanceTest.GlanceExternal)
 		})
 		It("does not flag any exposure", func() {
-			Eventually(func(_ Gomega) {
-				GlanceAPIExists(glanceTest.GlanceInternal)
-				GlanceAPIExists(glanceTest.GlanceExternal)
-			}, timeout, interval).Should(Succeed())
+			GlanceAPIExists(glanceTest.GlanceInternal)
+			GlanceAPIExists(glanceTest.GlanceExternal)
 
 			Consistently(func(g Gomega) {
 				g.Expect(getLocationAPIExposure()).To(BeNil())
-			}, timeout/2, interval).Should(Succeed())
+			}, timeout, interval).Should(Succeed())
 		})
 	})
 
@@ -193,22 +206,23 @@ var _ = Describe("Glance location API", func() {
 			keystone.SimulateKeystoneEndpointReady(glanceTest.GlanceSingle)
 		})
 		It("deploys the single layout without flagging any exposure", func() {
-			Eventually(func(_ Gomega) {
-				GlanceAPIExists(glanceTest.GlanceSingle)
-			}, timeout, interval).Should(Succeed())
-
+			GlanceAPIExists(glanceTest.GlanceSingle)
 			th.SimulateStatefulSetReplicaReady(glanceTest.GlanceSingle)
 
-			Eventually(func(_ Gomega) {
-				th.ExpectCondition(
-					glanceName,
-					ConditionGetterFunc(GlanceConditionGetter),
-					glancev1.GlanceAPIReadyCondition,
-					corev1.ConditionTrue,
-				)
-			}, timeout, interval).Should(Succeed())
+			th.ExpectCondition(
+				glanceName,
+				ConditionGetterFunc(GlanceConditionGetter),
+				glancev1.GlanceAPIReadyCondition,
+				corev1.ConditionTrue,
+			)
 
 			Expect(getLocationAPIExposure()).To(BeNil())
+		})
+		It("propagates the annotation to the GlanceAPI", func() {
+			Eventually(func(g Gomega) {
+				api := GetGlanceAPI(glanceTest.GlanceSingle)
+				g.Expect(api.Annotations).To(HaveKeyWithValue(glancev1.GlanceLocationAPILabel, "true"))
+			}, timeout, interval).Should(Succeed())
 		})
 	})
 

@@ -1226,6 +1226,14 @@ func (r *GlanceReconciler) apiDeploymentCreateOrUpdate(
 	// Set deployment mode (proxypass vs mod_wsgi)
 	apiAnnotations[glancev1.GlanceWSGILabel] = strconv.FormatBool(wsgi)
 
+	// Propagate the location API annotation: the GlanceAPI controller uses it
+	// to decide whether image locations are exposed in the API responses
+	locationAPI, err := instance.GetLocationAPI()
+	if err != nil {
+		return nil, controllerutil.OperationResultNone, err
+	}
+	apiAnnotations[glancev1.GlanceLocationAPILabel] = strconv.FormatBool(locationAPI)
+
 	// Add the API name to the GlanceAPI instance as a label
 	serviceLabels[glancev1.APINameLabel] = apiName
 	glanceStatefulset := &glancev1.GlanceAPI{
