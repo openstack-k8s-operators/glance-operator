@@ -1366,7 +1366,7 @@ spec:
                           type: string
                       type: object
                     type:
-                      default: split
+                      default: single
                       description: Type - represents the layout of the glanceAPI deployment.
                       enum:
                       - split

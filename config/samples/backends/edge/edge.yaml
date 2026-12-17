@@ -28,7 +28,7 @@ spec:
                   type: LoadBalancer
           networkAttachments:
           - storage
-          type: split
+          type: single
           replicas: 3
           customServiceConfig: |
             [DEFAULT]

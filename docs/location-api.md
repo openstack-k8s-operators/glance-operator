@@ -62,6 +62,18 @@ The new location API resolves this by eliminating the need to expose location
 data in regular API calls and allowing a single API instance to serve both
 users and services securely.
 
+## Default Layout
+
+Starting with RHOSO 19, `single` is the default value of
+`glanceAPIs[*].type`: a GlanceAPI that omits `type` is deployed as a single
+StatefulSet serving both users and services. The `split` layout is still
+available, but it must be requested explicitly and emits a deprecation
+warning.
+
+Existing deployments are not affected: CRs created before RHOSO 19 already
+have `type: split` persisted in their spec, so an upgrade does not change
+their layout. Moving them to `single` requires the manual migration below.
+
 ## Migration Guide
 
 ### Prerequisites
