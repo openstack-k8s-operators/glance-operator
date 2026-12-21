@@ -985,9 +985,22 @@ func (r *GlanceAPIReconciler) reconcileNormal(
 		wsgi = true
 	}
 
+	// Get the location API annotation propagated by the top-level CR: it drives
+	// whether image locations are exposed in the API responses (OSSN-0090)
+	locationAPI, err := instance.GetLocationAPI()
+	if err != nil {
+		instance.Status.Conditions.Set(condition.FalseCondition(
+			condition.ServiceConfigReadyCondition,
+			condition.ErrorReason,
+			condition.SeverityWarning,
+			condition.ServiceConfigReadyErrorMessage,
+			err.Error()))
+		return ctrlResult, err
+	}
+
 	// Generate service config
 	err = r.generateServiceConfig(ctx, helper, instance, &configVars,
-		imageConv, memcached, wsgi, extConfigOptions)
+		imageConv, memcached, wsgi, locationAPI, extConfigOptions)
 	if err != nil {
 		instance.Status.Conditions.Set(condition.FalseCondition(
 			condition.ServiceConfigReadyCondition,
@@ -1308,6 +1321,7 @@ func (r *GlanceAPIReconciler) generateServiceConfig(
 	imageConv bool,
 	memcached *memcachedv1.Memcached,
 	wsgi bool,
+	locationAPI bool,
 	extConfigOptions []util.IniOption,
 ) error {
 	Log := r.GetLogger(ctx)
@@ -1466,8 +1480,11 @@ func (r *GlanceAPIReconciler) generateServiceConfig(
 	if instance.Spec.APIType == glancev1.APIInternal ||
 		instance.Spec.APIType == glancev1.APISingle ||
 		instance.Spec.APIType == glancev1.APIEdge {
-		templateParameters["ShowImageDirectUrl"] = true
-		templateParameters["ShowMultipleLocations"] = true
+		// single and edge serve end users too: stop exposing locations once
+		// Nova and Cinder read them through the location API (OSSN-0090)
+		showLocations := instance.Spec.APIType == glancev1.APIInternal || !locationAPI
+		templateParameters["ShowImageDirectUrl"] = showLocations
+		templateParameters["ShowMultipleLocations"] = showLocations
 	} else {
 		templateParameters["ShowImageDirectUrl"] = false
 		templateParameters["ShowMultipleLocations"] = false

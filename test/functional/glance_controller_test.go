@@ -726,72 +726,21 @@ var _ = Describe("Glance controller", func() {
 			}, timeout, interval).Should(Succeed())
 		})
 	})
-	When("Glance CR instance is built with location-api: false", func() {
+	When("Glance CR instance is built without an explicit layout", func() {
 		BeforeEach(func() {
 			DeferCleanup(infra.DeleteMemcached, infra.CreateMemcached(namespace, glanceTest.MemcachedInstance, memcachedSpec))
 			infra.SimulateMemcachedReady(glanceTest.GlanceMemcached)
 
 			spec := GetGlanceDefaultSpec()
-
-			// Patch the spec to build the following scenario:
-			// default.type: single
-			// backend != File (s3 in this case)
-			// location-api disabled (false)
 			spec["customServiceConfig"] = GlanceS3Backend
+
+			// Drop the layout from the API spec: the CRD default must take over
+			apiSpec := GetDefaultGlanceAPISpec(GlanceAPITypeSingle)
+			delete(apiSpec, "type")
+			spec["glanceAPIs"] = map[string]any{"default": apiSpec}
 
 			// Remove notificationBusInstance to avoid dependency on RabbitMQ setup
 			delete(spec, "notificationBusInstance")
-
-			// Add location-api annotation before creating the Glance CR
-			annotations["glance.openstack.org/location-api"] = "false"
-
-			DeferCleanup(
-				th.DeleteInstance, CreateGlance(glanceTest.Instance, spec, annotations))
-			DeferCleanup(
-				mariadb.DeleteDBService,
-				mariadb.CreateDBService(
-					glanceTest.Instance.Namespace,
-					GetGlance(glanceName).Spec.DatabaseInstance,
-					corev1.ServiceSpec{
-						Ports: []corev1.ServicePort{{Port: 3306}},
-					},
-				),
-			)
-			mariadb.SimulateMariaDBDatabaseCompleted(glanceTest.GlanceDatabaseName)
-			mariadb.SimulateMariaDBAccountCompleted(glanceTest.GlanceDatabaseAccount)
-			th.SimulateJobSuccess(glanceTest.GlanceDBSync)
-			keystoneAPI := keystone.CreateKeystoneAPI(glanceTest.Instance.Namespace)
-			DeferCleanup(keystone.DeleteKeystoneAPI, keystoneAPI)
-			keystone.SimulateKeystoneServiceReady(glanceTest.KeystoneService)
-		})
-		It("returns an invalid backend error message", func() {
-			th.ExpectConditionWithDetails(
-				glanceName,
-				ConditionGetterFunc(GlanceConditionGetter),
-				glancev1.GlanceAPIReadyCondition,
-				corev1.ConditionFalse,
-				condition.ErrorReason,
-				glancev1.InvalidBackendErrorMessageSingle,
-			)
-		})
-	})
-	When("Glance CR instance is built with location-api: true", func() {
-		BeforeEach(func() {
-			DeferCleanup(infra.DeleteMemcached, infra.CreateMemcached(namespace, glanceTest.MemcachedInstance, memcachedSpec))
-			infra.SimulateMemcachedReady(glanceTest.GlanceMemcached)
-
-			spec := GetGlanceDefaultSpec()
-
-			// Patch the spec to build the following scenario:
-			// default.type: single
-			// backend != File (s3 in this case)
-			// location-api enabled (true)
-			spec["customServiceConfig"] = GlanceS3Backend
-
-			// Remove notificationBusInstance to avoid dependency on RabbitMQ setup
-			delete(spec, "notificationBusInstance")
-			// Add location-api to the annotations before creating a Glance CR
-			annotations["glance.openstack.org/location-api"] = "true"
 
 			DeferCleanup(
 				th.DeleteInstance, CreateGlance(glanceTest.Instance, spec, annotations))
@@ -813,26 +762,20 @@ var _ = Describe("Glance controller", func() {
 			keystone.SimulateKeystoneServiceReady(glanceTest.KeystoneService)
 			keystone.SimulateKeystoneEndpointReady(glanceTest.GlanceSingle)
 		})
-		It("deploys a single API instance", func() {
-			// First ensure GlanceAPI exists before simulating it ready
+		It("defaults to the single layout", func() {
+			Expect(GetGlance(glanceName).Spec.GlanceAPIs["default"].Type).
+				To(Equal(glancev1.APISingle))
+
 			Eventually(func(_ Gomega) {
 				GlanceAPIExists(glanceTest.GlanceSingle)
 			}, timeout, interval).Should(Succeed())
 
-			// Now simulate the StatefulSet ready
+			// No internal instance is deployed with the default layout
+			GlanceAPINotExists(glanceTest.GlanceInternal)
+			GlanceAPINotExists(glanceTest.GlanceExternal)
+
 			th.SimulateStatefulSetReplicaReady(glanceTest.GlanceSingle)
 
-			// Wait for GlanceAPI to be ready first
-			Eventually(func(_ Gomega) {
-				th.ExpectCondition(
-					glanceTest.GlanceSingle,
-					ConditionGetterFunc(GlanceAPIConditionGetter),
-					condition.ReadyCondition,
-					corev1.ConditionTrue,
-				)
-			}, timeout, interval).Should(Succeed())
-
-			// Check the mirrored Glance condition
 			Eventually(func(_ Gomega) {
 				th.ExpectCondition(
 					glanceName,
@@ -1269,11 +1212,11 @@ var _ = Describe("Glance controller", func() {
 			keystone.SimulateKeystoneServiceReady(glanceTest.KeystoneService)
 		})
 		It("Check the resulting probes generated in the statefulSet", func() {
-			th.SimulateStatefulSetReplicaReady(glanceTest.GlanceExternalStatefulSet)
-			keystone.SimulateKeystoneEndpointReady(glanceTest.GlanceExternal)
+			th.SimulateStatefulSetReplicaReady(glanceTest.GlanceSingle)
+			keystone.SimulateKeystoneEndpointReady(glanceTest.GlanceSingle)
 			// Check GlanceAPI
 			Eventually(func(g Gomega) {
-				ssExternal := th.GetStatefulSet(glanceTest.GlanceExternalStatefulSet).Spec.Template.Spec.Containers[1]
+				ssExternal := th.GetStatefulSet(glanceTest.GlanceSingle).Spec.Template.Spec.Containers[1]
 				g.Expect(ssExternal.LivenessProbe).ToNot(BeNil())
 				g.Expect(ssExternal.StartupProbe).To(BeNil())
 				g.Expect(ssExternal.LivenessProbe.HTTPGet.Path).To(Equal(stsOverride["path"]))
